@@ -15,11 +15,13 @@ func (noopMeter) Enabled() bool                                                 
 func (noopMeter) IncHTTPInFlight()                                                   {}
 func (noopMeter) DecHTTPInFlight()                                                   {}
 func (noopMeter) ObserveHTTP(string, string, string, time.Duration, int, int)        {}
+func (noopMeter) ObserveGatewayBackendRequest(string, string)                        {}
 func (noopMeter) ObserveGRPCServer(string, string, string, time.Duration)            {}
 func (noopMeter) ObserveGRPCClient(string, string, string, time.Duration)            {}
 func (noopMeter) ObserveCircuitBreaker(string, string)                               {}
 func (noopMeter) IncFaultInjected(string, string, string)                            {}
 func (noopMeter) ObserveMigrationFallback(string, string, string, time.Duration)     {}
+func (noopMeter) IncHTTPTransportRetry(string)                                       {}
 func (noopMeter) IncNATSReceived(string, string, string)                             {}
 func (noopMeter) ObserveNATSProcessed(string, string, string, string, time.Duration) {}
 func (noopMeter) IncNATSAck(string, string, string)                                  {}

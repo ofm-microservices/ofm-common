@@ -11,20 +11,22 @@ import (
 type prometheusMeter struct {
 	registry *prometheus.Registry
 
-	httpRequests      *prometheus.CounterVec
-	httpDuration      *prometheus.HistogramVec
-	httpRequestBytes  *prometheus.HistogramVec
-	httpResponseBytes *prometheus.HistogramVec
-	httpInFlight      prometheus.Gauge
+	httpRequests           *prometheus.CounterVec
+	gatewayBackendRequests *prometheus.CounterVec
+	httpDuration           *prometheus.HistogramVec
+	httpRequestBytes       *prometheus.HistogramVec
+	httpResponseBytes      *prometheus.HistogramVec
+	httpInFlight           prometheus.Gauge
 
-	grpcServerRequests *prometheus.CounterVec
-	grpcServerDuration *prometheus.HistogramVec
-	grpcClientRequests *prometheus.CounterVec
-	grpcClientDuration *prometheus.HistogramVec
-	circuitState       *prometheus.GaugeVec
-	faultInjected      *prometheus.CounterVec
-	fallbackRequests   *prometheus.CounterVec
-	fallbackDuration   *prometheus.HistogramVec
+	grpcServerRequests   *prometheus.CounterVec
+	grpcServerDuration   *prometheus.HistogramVec
+	grpcClientRequests   *prometheus.CounterVec
+	grpcClientDuration   *prometheus.HistogramVec
+	circuitState         *prometheus.GaugeVec
+	faultInjected        *prometheus.CounterVec
+	fallbackRequests     *prometheus.CounterVec
+	fallbackDuration     *prometheus.HistogramVec
+	httpTransportRetries *prometheus.CounterVec
 
 	natsReceived          *prometheus.CounterVec
 	natsProcessed         *prometheus.CounterVec
@@ -68,6 +70,7 @@ func New(service, env string) Meter {
 	m := &prometheusMeter{registry: reg}
 
 	m.httpRequests = counter(reg, "ofm_http_requests_total", "HTTP requests by route and status class.", labels, []string{"method", "route", "status_class"})
+	m.gatewayBackendRequests = counter(reg, "ofm_gateway_backend_requests_total", "API Gateway requests by selected backend and final outcome.", labels, []string{"backend", "result"})
 	m.httpDuration = histogram(reg, "ofm_http_request_duration_seconds", "HTTP request duration.", labels, []string{"method", "route", "status_class"}, transportBuckets)
 	m.httpRequestBytes = histogram(reg, "ofm_http_request_size_bytes", "HTTP request size.", labels, []string{"method", "route"}, sizeBuckets)
 	m.httpResponseBytes = histogram(reg, "ofm_http_response_size_bytes", "HTTP response size.", labels, []string{"method", "route"}, sizeBuckets)
@@ -81,6 +84,7 @@ func New(service, env string) Meter {
 	m.faultInjected = counter(reg, "ofm_fault_injected_requests_total", "Synthetic downstream failures injected by the gateway.", labels, []string{"dependency", "grpc_method", "profile"})
 	m.fallbackRequests = counter(reg, "ofm_migration_fallback_requests_total", "Gateway requests handled by the monolith fallback.", labels, []string{"route", "kind", "result"})
 	m.fallbackDuration = histogram(reg, "ofm_migration_fallback_duration_seconds", "Duration of gateway monolith fallback requests.", labels, []string{"route", "kind"}, transportBuckets)
+	m.httpTransportRetries = counter(reg, "ofm_http_client_transport_retries_total", "HTTP client transport-level request retries.", labels, []string{"dependency"})
 
 	m.natsReceived = counter(reg, "ofm_nats_messages_received_total", "NATS messages received.", labels, []string{"stream", "subject", "durable"})
 	m.natsProcessed = counter(reg, "ofm_nats_messages_processed_total", "NATS messages processed.", labels, []string{"stream", "subject", "durable", "status"})
@@ -136,6 +140,10 @@ func (m *prometheusMeter) ObserveHTTP(method, route, statusClass string, duratio
 	m.httpResponseBytes.WithLabelValues(method, route).Observe(float64(responseBytes))
 }
 
+func (m *prometheusMeter) ObserveGatewayBackendRequest(backend, result string) {
+	m.gatewayBackendRequests.WithLabelValues(backend, result).Inc()
+}
+
 func (m *prometheusMeter) ObserveGRPCServer(service, method, code string, duration time.Duration) {
 	m.grpcServerRequests.WithLabelValues(service, method, code).Inc()
 	m.grpcServerDuration.WithLabelValues(service, method, code).Observe(duration.Seconds())
@@ -163,6 +171,10 @@ func (m *prometheusMeter) IncFaultInjected(dependency, method, profile string) {
 func (m *prometheusMeter) ObserveMigrationFallback(route, kind, result string, duration time.Duration) {
 	m.fallbackRequests.WithLabelValues(route, kind, result).Inc()
 	m.fallbackDuration.WithLabelValues(route, kind).Observe(duration.Seconds())
+}
+
+func (m *prometheusMeter) IncHTTPTransportRetry(dependency string) {
+	m.httpTransportRetries.WithLabelValues(dependency).Inc()
 }
 
 func (m *prometheusMeter) IncNATSReceived(stream, subject, durable string) {
