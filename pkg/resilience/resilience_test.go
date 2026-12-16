@@ -79,3 +79,25 @@ func TestClassifiedBreakerIgnoresApplicationErrors(t *testing.T) {
 		t.Fatalf("application errors opened dependency breaker: %s", got)
 	}
 }
+
+func TestBreakerConfigFromEnvAllowsZeroCallTimeout(t *testing.T) {
+	t.Setenv("CIRCUIT_BREAKER_CALL_TIMEOUT", "0")
+
+	config := BreakerConfigFromEnv()
+	if config.CallTimeout != 0 {
+		t.Fatalf("call timeout = %s, want 0", config.CallTimeout)
+	}
+
+	breaker := NewBreaker(config)
+	var hasDeadline bool
+	err := breaker.Do(context.Background(), func(ctx context.Context) error {
+		_, hasDeadline = ctx.Deadline()
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("breaker call failed: %v", err)
+	}
+	if hasDeadline {
+		t.Fatal("zero call timeout unexpectedly added a deadline")
+	}
+}

@@ -6,6 +6,10 @@ import "errors"
 // ErrCircuitOpen indicates that a dependency is currently failing fast.
 var ErrCircuitOpen = errors.New("resilience: circuit breaker is open")
 
+// ErrKafkaDeadLetterCallbackMissing indicates that a dead-letter publisher or
+// source-offset commit callback was not provided.
+var ErrKafkaDeadLetterCallbackMissing = errors.New("resilience: Kafka dead-letter callback is missing")
+
 // PermanentError marks an error that must not be retried.
 type PermanentError struct{ Err error }
 

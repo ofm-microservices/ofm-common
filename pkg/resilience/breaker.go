@@ -33,7 +33,8 @@ type Breaker struct {
 	openedAt time.Time
 }
 
-// NewBreaker creates a closed circuit with production-safe defaults.
+// NewBreaker creates a closed circuit with production-safe defaults. A zero
+// CallTimeout leaves each operation's context deadline unchanged.
 func NewBreaker(config BreakerConfig) *Breaker {
 	if config.FailureThreshold < 1 {
 		config.FailureThreshold = 5
@@ -41,7 +42,7 @@ func NewBreaker(config BreakerConfig) *Breaker {
 	if config.ResetTimeout <= 0 {
 		config.ResetTimeout = 30 * time.Second
 	}
-	if config.CallTimeout <= 0 {
+	if config.CallTimeout < 0 {
 		config.CallTimeout = 5 * time.Second
 	}
 	return &Breaker{config: config}
@@ -53,9 +54,9 @@ func (b *Breaker) Do(ctx context.Context, operation func(context.Context) error)
 	if !b.allow() {
 		return ErrCircuitOpen
 	}
-	callCtx, cancel := context.WithTimeout(ctx, b.config.CallTimeout)
+	callCtx, cancel := b.callContext(ctx)
+	defer cancel()
 	err := operation(callCtx)
-	cancel()
 	b.record(err)
 	return err
 }
@@ -68,13 +69,20 @@ func (b *Breaker) DoClassified(ctx context.Context, operation func(context.Conte
 	if !b.allow() {
 		return ErrCircuitOpen
 	}
-	callCtx, cancel := context.WithTimeout(ctx, b.config.CallTimeout)
+	callCtx, cancel := b.callContext(ctx)
+	defer cancel()
 	err := operation(callCtx)
-	cancel()
 	if err == nil || classify == nil || classify(err) {
 		b.record(err)
 	}
 	return err
+}
+
+func (b *Breaker) callContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if b.config.CallTimeout == 0 {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, b.config.CallTimeout)
 }
 
 // IsTransientDependencyError identifies failures for which a circuit breaker

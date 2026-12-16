@@ -13,7 +13,23 @@ service PaymentCheckoutService {
   rpc SettleDispute(SettleDisputeRequest) returns (SettleDisputeResponse);
   rpc GetReleaseByOrderId(GetReleaseByOrderIdRequest) returns (GetReleaseByOrderIdResponse);
   rpc GetPaymentByOrderId(GetPaymentByOrderIdRequest) returns (GetPaymentByOrderIdResponse);
+  rpc HandlePaymentWebhook(HandlePaymentWebhookRequest) returns (HandlePaymentWebhookResponse);
 }
+
+message HandlePaymentWebhookRequest {
+  string event_id = 1;
+  string provider = 2;
+  string event_type = 3;
+  string saga_id = 4;
+  string payment_intent_id = 5;
+  string provider_intent_id = 6;
+  string order_id = 7;
+  string status = 8;
+  string payload_json = 9;
+  string occurred_at = 10;
+}
+
+message HandlePaymentWebhookResponse { bool accepted = 1; }
 
 message CreateCheckoutSessionRequest {
   string saga_id = 1;

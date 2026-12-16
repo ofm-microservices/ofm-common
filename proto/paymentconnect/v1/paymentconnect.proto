@@ -10,7 +10,24 @@ option go_package = "github.com/ofm-microservices/ofm-common/proto/paymentconnec
 service PaymentOnboardingService {
   rpc StartFreelancerOnboarding(StartFreelancerOnboardingRequest) returns (StartFreelancerOnboardingResponse);
   rpc GetConnectStatus(GetConnectStatusRequest) returns (GetConnectStatusResponse);
+  rpc HandleConnectWebhook(HandleConnectWebhookRequest) returns (HandleConnectWebhookResponse);
 }
+
+message HandleConnectWebhookRequest {
+  string event_id = 1;
+  string provider = 2;
+  string event_type = 3;
+  string user_id = 4;
+  string stripe_account_id = 5;
+  bool details_submitted = 6;
+  bool charges_enabled = 7;
+  bool payouts_enabled = 8;
+  string disabled_reason = 9;
+  string payload_json = 10;
+  string occurred_at = 11;
+}
+
+message HandleConnectWebhookResponse { bool accepted = 1; }
 
 // StartFreelancerOnboardingRequest identifies the authenticated user and the
 // URLs Stripe should redirect to after onboarding or refresh.
