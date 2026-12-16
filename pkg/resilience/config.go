@@ -38,8 +38,21 @@ func BreakerConfigFromEnv() BreakerConfig {
 	return BreakerConfig{
 		FailureThreshold: envInt("CIRCUIT_BREAKER_FAILURE_THRESHOLD", 5),
 		ResetTimeout:     envDuration("CIRCUIT_BREAKER_RESET_TIMEOUT", 30*time.Second),
-		CallTimeout:      envDuration("CIRCUIT_BREAKER_CALL_TIMEOUT", 5*time.Second),
+		CallTimeout:      callTimeoutFromEnv(),
 	}
+}
+
+func callTimeoutFromEnv() time.Duration {
+	const fallback = 5 * time.Second
+	value := strings.TrimSpace(os.Getenv("CIRCUIT_BREAKER_CALL_TIMEOUT"))
+	if value == "" {
+		return fallback
+	}
+	timeout, err := time.ParseDuration(value)
+	if err != nil || timeout < 0 {
+		return fallback
+	}
+	return timeout
 }
 
 func envInt(key string, fallback int) int {

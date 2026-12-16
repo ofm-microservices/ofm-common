@@ -27,6 +27,7 @@ const (
 	PaymentCheckoutService_SettleDispute_FullMethodName         = "/paymentcheckout.v1.PaymentCheckoutService/SettleDispute"
 	PaymentCheckoutService_GetReleaseByOrderId_FullMethodName   = "/paymentcheckout.v1.PaymentCheckoutService/GetReleaseByOrderId"
 	PaymentCheckoutService_GetPaymentByOrderId_FullMethodName   = "/paymentcheckout.v1.PaymentCheckoutService/GetPaymentByOrderId"
+	PaymentCheckoutService_HandlePaymentWebhook_FullMethodName  = "/paymentcheckout.v1.PaymentCheckoutService/HandlePaymentWebhook"
 )
 
 // PaymentCheckoutServiceClient is the client API for PaymentCheckoutService service.
@@ -40,6 +41,7 @@ type PaymentCheckoutServiceClient interface {
 	SettleDispute(ctx context.Context, in *SettleDisputeRequest, opts ...grpc.CallOption) (*SettleDisputeResponse, error)
 	GetReleaseByOrderId(ctx context.Context, in *GetReleaseByOrderIdRequest, opts ...grpc.CallOption) (*GetReleaseByOrderIdResponse, error)
 	GetPaymentByOrderId(ctx context.Context, in *GetPaymentByOrderIdRequest, opts ...grpc.CallOption) (*GetPaymentByOrderIdResponse, error)
+	HandlePaymentWebhook(ctx context.Context, in *HandlePaymentWebhookRequest, opts ...grpc.CallOption) (*HandlePaymentWebhookResponse, error)
 }
 
 type paymentCheckoutServiceClient struct {
@@ -100,6 +102,16 @@ func (c *paymentCheckoutServiceClient) GetPaymentByOrderId(ctx context.Context, 
 	return out, nil
 }
 
+func (c *paymentCheckoutServiceClient) HandlePaymentWebhook(ctx context.Context, in *HandlePaymentWebhookRequest, opts ...grpc.CallOption) (*HandlePaymentWebhookResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandlePaymentWebhookResponse)
+	err := c.cc.Invoke(ctx, PaymentCheckoutService_HandlePaymentWebhook_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PaymentCheckoutServiceServer is the server API for PaymentCheckoutService service.
 // All implementations should embed UnimplementedPaymentCheckoutServiceServer
 // for forward compatibility.
@@ -111,6 +123,7 @@ type PaymentCheckoutServiceServer interface {
 	SettleDispute(context.Context, *SettleDisputeRequest) (*SettleDisputeResponse, error)
 	GetReleaseByOrderId(context.Context, *GetReleaseByOrderIdRequest) (*GetReleaseByOrderIdResponse, error)
 	GetPaymentByOrderId(context.Context, *GetPaymentByOrderIdRequest) (*GetPaymentByOrderIdResponse, error)
+	HandlePaymentWebhook(context.Context, *HandlePaymentWebhookRequest) (*HandlePaymentWebhookResponse, error)
 }
 
 // UnimplementedPaymentCheckoutServiceServer should be embedded to have
@@ -134,6 +147,9 @@ func (UnimplementedPaymentCheckoutServiceServer) GetReleaseByOrderId(context.Con
 }
 func (UnimplementedPaymentCheckoutServiceServer) GetPaymentByOrderId(context.Context, *GetPaymentByOrderIdRequest) (*GetPaymentByOrderIdResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPaymentByOrderId not implemented")
+}
+func (UnimplementedPaymentCheckoutServiceServer) HandlePaymentWebhook(context.Context, *HandlePaymentWebhookRequest) (*HandlePaymentWebhookResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method HandlePaymentWebhook not implemented")
 }
 func (UnimplementedPaymentCheckoutServiceServer) testEmbeddedByValue() {}
 
@@ -245,6 +261,24 @@ func _PaymentCheckoutService_GetPaymentByOrderId_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PaymentCheckoutService_HandlePaymentWebhook_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HandlePaymentWebhookRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PaymentCheckoutServiceServer).HandlePaymentWebhook(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PaymentCheckoutService_HandlePaymentWebhook_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PaymentCheckoutServiceServer).HandlePaymentWebhook(ctx, req.(*HandlePaymentWebhookRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PaymentCheckoutService_ServiceDesc is the grpc.ServiceDesc for PaymentCheckoutService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -271,6 +305,10 @@ var PaymentCheckoutService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPaymentByOrderId",
 			Handler:    _PaymentCheckoutService_GetPaymentByOrderId_Handler,
+		},
+		{
+			MethodName: "HandlePaymentWebhook",
+			Handler:    _PaymentCheckoutService_HandlePaymentWebhook_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
